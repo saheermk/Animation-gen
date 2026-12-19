@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Viral 2D Cartoon Studio — Reusable Video Editor Template</title>
+  <!-- Google Fonts: Inter + Noto Sans Malayalam -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Malayalam:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- Non-blocking CDN Muxers for WebCodecs MP4 & WebM Export -->
+  <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/webm-muxer@5.0.2/build/webm-muxer.min.js" defer></script>
+
+  <style>
+    :root {
+      --bg-base: #060a12;
+      --bg-panel: rgba(12, 19, 34, 0.86);
+      --bg-elevated: rgba(22, 34, 58, 0.82);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-glass: rgba(255, 255, 255, 0.12);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: radial-gradient(circle at 22% 0%, #0f253d 0%, #091224 45%, var(--bg-base) 100%);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      background: rgba(7, 11, 20, 0.84);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border-bottom: 1px solid var(--border-glass);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #0284c7 0%, #38bdf8 55%, #10b981 100%);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 17px;
+      color: #fff;
+      box-shadow: 0 4px 18px rgba(56, 189, 248, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .brand-title { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 11px; color: var(--text-secondary); }
+
+    .topbar-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 11px;
+      border: 1px solid var(--border-glass);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+      white-space: nowrap;
+      backdrop-filter: blur(12px);
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: rgba(148, 163, 184, 0.45);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: 0.62; cursor: not-allowed; }
+
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: rgba(56, 189, 248, 0.45); }
+    .btn-amber { background: linear-gradient(135deg, #d97706, #ea580c); border-color: rgba(251, 191, 36, 0.45); }
+    .btn-emerald { background: linear-gradient(135deg, #059669, #0d9488); border-color: rgba(52, 211, 153, 0.45); }
+    .btn-danger { background: rgba(244, 63, 94, 0.2); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+    .btn-active {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      background: rgba(56, 189, 248, 0.18);
+      color: #e0f2fe;
+    }
+
+    .select, .input {
+      background: rgba(10, 17, 30, 0.88);
+      color: var(--text-primary);
+      border: 1px solid var(--border-glass);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .select:focus, .input:focus { border-color: var(--accent-cyan); }
+
+    .sfx-vol-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--border-glass);
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+      gap: 16px;
+      padding: 16px;
+      max-width: 1540px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1024px) { .workspace { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--bg-panel);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.38);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(10, 17, 30, 0.85);
+      border: 1px solid var(--border-glass);
+      color: #cbd5e1;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      box-shadow: 0 0 8px var(--accent-cyan);
+    }
+
+    .stage-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, #0c182c 0%, #04070e 100%);
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      padding: 12px;
+      min-height: 420px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    #stageCanvas {
+      display: block;
+      max-width: 100%;
+      max-height: 68vh;
+      width: auto;
+      height: auto;
+      border-radius: 10px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78);
+      background: #08101c;
+    }
+
+    .transport { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .timecode {
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+      background: rgba(10, 17, 30, 0.9);
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-glass);
+    }
+
+    .scrubber { flex: 1; min-width: 160px; accent-color: var(--accent-cyan); cursor: pointer; }
+
+    .waveform-box {
+      position: relative;
+      background: rgba(6, 11, 20, 0.86);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #waveformCanvas { width: 100%; height: 98px; display: block; cursor: ew-resize; border-radius: 8px; }
+
+    .sync-diag-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      padding: 8px;
+      border-radius: 10px;
+      background: rgba(10, 17, 30, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+    }
+
+    @media (max-width: 640px) {
+      .sync-diag-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .diag-cell { display: flex; flex-direction: column; gap: 2px; }
+    .diag-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); }
+    .diag-val { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: #e2e8f0; }
+
+    .sync-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11px; color: var(--text-secondary); }
+
+    .control-group {
+      background: rgba(10, 17, 30, 0.56);
+      border: 1px solid var(--border-glass);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .script-textarea {
+      width: 100%;
+      min-height: 145px;
+      resize: vertical;
+      font-family: 'Noto Sans Malayalam', 'Inter', sans-serif;
+      font-size: 13px;
+      line-height: 1.72;
+      color: #e2e8f0;
+      background: rgba(5, 10, 18, 0.85);
+      border: 1px solid var(--border-glass);
+      border-radius: 10px;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    .script-textarea:focus { border-color: var(--accent-cyan); }
+
+    .beat-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+
+    .beat-chip {
+      padding: 7px 8px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(10, 17, 30, 0.78);
+      color: #cbd5e1;
+      font-size: 11px;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .beat-chip.active {
+      border-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.18);
+      color: #fff;
+    }
+
+    .beat-chip strong { display: block; font-size: 11px; color: var(--accent-cyan); }
+
+    .hidden { display: none !important; }
+    .hint { font-size: 11px; color: var(--text-secondary); line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <!-- TOP STUDIO BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">🎬</div>
+      <div>
+        <div class="brand-title">Viral 2D Cartoon Studio — Editor Template</div>
+        <div class="brand-sub">Deterministic 2D Stage • Waveform Sync • Orus TTS • MP4 / WebM</div>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <button id="aspectToggleBtn" class="btn btn-active" title="Toggle 9:16 Vertical / 16:9 Landscape">9:16 Vertical (720×1280)</button>
+      <button id="captionsToggleBtn" class="btn btn-active">Captions: ON</button>
+      <button id="sfxToggleBtn" class="btn btn-active">SFX: ON</button>
+      <label class="sfx-vol-wrap" title="Procedural SFX Mix Volume">
+        <span>SFX Vol</span>
+        <input id="sfxVolSlider" type="range" min="0" max="60" step="1" value="25" style="width:66px;accent-color:#38bdf8;" />
+        <strong id="sfxVolLabel">25%</strong>
+      </label>
+      <select id="exportResSelect" class="select" title="Export Resolution">
+        <option value="720" selected>Export 720p</option>
+        <option value="1080">Export 1080p</option>
+        <option value="540">Export 540p</option>
+      </select>
+      <button id="exportMp4Btn" class="btn btn-primary">Export MP4</button>
+      <button id="cancelMp4Btn" class="btn btn-danger hidden">Cancel</button>
+      <button id="exportWebmBtn" class="btn btn-emerald">Export WebM</button>
+      <button id="cancelWebmBtn" class="btn btn-danger hidden">Cancel</button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace">
+    <!-- LEFT: STAGE + TRANSPORT + WAVEFORM -->
+    <section class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Live Deterministic 2D Stage (4 Beats)</span>
+        <div class="row">
+          <span id="beatStatusBadge" class="status-pill"><span class="status-dot"></span>Beat 1 • Sub-beat 1</span>
+          <span id="studioStatusBadge" class="status-pill">Ready • 18.00s</span>
+        </div>
+      </div>
+
+      <div class="stage-wrap">
+        <canvas id="stageCanvas" width="720" height="1280"></canvas>
+      </div>
+
+      <div class="transport">
+        <button id="playPauseBtn" class="btn btn-primary">▶ Play</button>
+        <button id="restartBtn" class="btn">⏮ 0:00</button>
+        <span id="timecodeDisplay" class="timecode">00.00 / 18.00s</span>
+        <input id="timelineScrubber" class="scrubber" type="range" min="0" max="18.0" step="0.01" value="0" />
+      </div>
+
+      <!-- INTERACTIVE WAVEFORM & BEAT SPLIT -->
+      <div class="waveform-box">
+        <div class="panel-header">
+          <span class="panel-title">Interactive Waveform &amp; Beat Split (Drag B2–B4)</span>
+          <span id="syncInfoBadge" class="hint">Click to scrub • Drag markers to sync</span>
+        </div>
+        <canvas id="waveformCanvas" width="900" height="98"></canvas>
+
+        <div class="sync-diag-strip">
+          <div class="diag-cell">
+            <span class="diag-label">Audio Duration</span>
+            <span id="diagAudioDur" class="diag-val">--</span>
+          </div>
+          <div class="diag-cell">
+            <span class="diag-label">Timeline 1:1</span>
+            <span id="diagTimelineDur" class="diag-val">18.00s</span>
+          </div>
+          <div class="diag-cell">
+            <span class="diag-label">Silence Valleys</span>
+            <span id="diagValleys" class="diag-val">0</span>
+          </div>
+          <div class="diag-cell">
+            <span class="diag-label">Avg Snap Delta</span>
+            <span id="diagAvgDelta" class="diag-val">0.00s</span>
+          </div>
+        </div>
+
+        <div class="sync-row">
+          <label for="syncOffsetSlider">Beat Sync: <strong id="syncOffsetVal" style="color:#e2e8f0">0.00s</strong></label>
+          <input id="syncOffsetSlider" type="range" min="-1.5" max="1.5" step="0.02" value="0" style="width:115px;accent-color:#38bdf8;" />
+          <button id="tapSyncBtn" class="btn" style="padding:5px 9px;">Tap-to-Sync</button>
+          <button id="resetBeatsBtn" class="btn btn-emerald" style="padding:5px 10px;">Auto Split &amp; Sync</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: VOICEOVER, EDITABLE SCRIPT & 4-BEAT JUMP -->
+    <aside class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Orus Gemini TTS &amp; Audio Pipeline</span>
+        <span id="audioSourceBadge" class="status-pill">No VO Loaded</span>
+      </div>
+
+      <div class="control-group">
+        <div class="row">
+          <input id="apiKeyInput" class="input" type="password" placeholder="Optional Gemini API Key" style="flex:1;min-width:180px;" />
+          <select id="moodSelect" class="select" title="Delivery Mood">
+            <option value="warm, engaging, curious storyteller narrator" selected>Storyteller Narrator</option>
+            <option value="deadpan ultra-serious instructional narrator">Deadpan Serious Tutorial</option>
+            <option value="high energy, super excited, enthusiastic narrator">High Energy &amp; Active</option>
+          </select>
+          <select id="paceSelect" class="select" title="Narration Speed">
+            <option value="normal" selected>Normal Cadence (1.0x)</option>
+            <option value="relaxed">Relaxed (0.92x)</option>
+            <option value="brisk">Brisk (1.08x)</option>
+          </select>
+        </div>
+
+        <div class="row">
+          <button id="generateVoBtn" class="btn btn-amber" style="flex:1;">Generate Voiceover (Orus)</button>
+          <button id="cancelVoBtn" class="btn btn-danger hidden">Cancel</button>
+        </div>
+
+        <div class="row">
+          <button id="browserSpeechBtn" class="btn" style="flex:1;">Browser Speech Fallback</button>
+          <label class="btn" style="flex:1;cursor:pointer;">
+            Upload Audio (.mp3/.wav/.mp4)
+            <input id="uploadAudioInput" type="file" accept="audio/*,video/mp4" class="hidden" />
+          </label>
+        </div>
+
+        <div id="voDiagnosticMsg" class="hint" style="color:#93c5fd;">Ready to generate Orus TTS voiceover or upload audio.</div>
+        <div id="voPlayerWrap" class="row hidden" style="background:rgba(5,10,18,0.8);padding:8px;border-radius:10px;border:1px solid var(--border-glass);">
+          <audio id="voAudioPreview" controls style="flex:1;height:32px;min-width:160px;"></audio>
+          <button id="downloadVoWavBtn" class="btn btn-emerald" style="padding:6px 10px;">Download VO (.wav)</button>
+        </div>
+        <div class="hint">Tip: Use natural target-language script for best Gemini TTS pronunciation and reliability.</div>
+      </div>
+
+      <div class="control-group">
+        <div class="panel-header">
+          <span class="panel-title">Voiceover Script (Paragraphs = Beats)</span>
+          <span class="hint">4 Beats • Editable</span>
+        </div>
+        <textarea id="scriptTextarea" class="script-textarea" spellcheck="false"></textarea>
+      </div>
+
+      <div class="control-group">
+        <div class="panel-header">
+          <span class="panel-title">4-Beat Storyboard Jump</span>
+          <span class="hint">Click to preview beat</span>
+        </div>
+        <div id="beatChips" class="beat-chips"></div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. STORY CONFIGURATION (REPLACE PER VIDEO)
+      // =========================================================================
+      const BEATS_META = [
+        {
+          id: 1,
+          label: 'B1: Hook',
+          sub: 'Opening visual hook & question',
+          text: 'Beat 1 narration goes here.'
+        },
+        {
+          id: 2,
+          label: 'B2: Setup / Context',
+          sub: 'Explain the core problem or mechanism',
+          text: 'Beat 2 narration goes here.'
+        },
+        {
+          id: 3,
+          label: 'B3: Core Explanation',
+          sub: 'Key visual reveal & animated proof',
+          text: 'Beat 3 narration goes here.'
+        },
+        {
+          id: 4,
+          label: 'B4: Finale & Loop',
+          sub: 'Takeaway & seamless loop back to B1',
+          text: 'Beat 4 narration goes here.'
+        }
+      ];
+
+      function computeSpokenWeight(text) {
+        let score = 0;
+        for (const ch of text) {
+          const code = ch.codePointAt(0);
+          if (ch === '.' || ch === '!' || ch === '?') score += 14.0;
+          else if (ch === ',' || ch === ':' || ch === ';') score += 6.0;
+          else if (/\s/.test(ch)) score += 1.2;
+          else if ((code >= 0x0d3e && code <= 0x0d4d) || code === 0x0d57) continue;
+          else if (code >= 0x0d05 && code <= 0x0d39) score += 1.0;
+          else if ((code >= 0x30 && code <= 0x39) || (code >= 0x41 && code <= 0x5a) || (code >= 0x61 && code <= 0x7a)) score += 0.85;
+        }
+        return Math.max(1, score);
+      }
+
+      function recalcBeatWeights() {
+        const raw = BEATS_META.map((b) => computeSpokenWeight(b.text));
+        const total = raw.reduce((a, b) => a + b, 0) || 1;
+        BEATS_META.forEach((b, i) => { b.weight = raw[i] / total; });
+      }
+      recalcBeatWeights();
+
+      function getJoinedTtsScript() {
+        return BEATS_META.map((b) => b.text.trim()).join('\n\n');
+      }
+
+      function buildCaptionsForBeats(beatStarts, totalDur) {
+        const captions = [];
+        for (let i = 0; i < BEATS_META.length; i++) {
+          const t0 = beatStarts[i];
+          const t1 = i < BEATS_META.length - 1 ? beatStarts[i + 1] : totalDur;
+          const words = BEATS_META[i].text.split(/\s+/).filter(Boolean);
+          const chunks = [];
+          let cur = [];
+          for (const w of words) {
+            cur.push(w);
+            const endsClause = /[.!?,:]$/.test(w);
+            if (cur.length >= 4 || (endsClause && cur.length >= 2)) {
+              chunks.push(cur.join(' '));
+              cur = [];
+            }
+          }
+          if (cur.length) chunks.push(cur.join(' '));
+
+          const chunkWeights = chunks.map(computeSpokenWeight);
+          const sumW = chunkWeights.reduce((a, b) => a + b, 0) || 1;
+          let acc = t0;
+          chunks.forEach((txt, idx) => {
+            const dur = ((t1 - t0) * chunkWeights[idx]) / sumW;
+            captions.push({ start: acc, end: acc + dur, text: txt });
+            acc += dur;
+          });
+        }
+        return captions;
+      }
+
+      // =========================================================================
+      // 2. APPLICATION STATE & DOM REFERENCES
+      // =========================================================================
+      const state = {
+        aspect: '9:16',
+        logicalW: 720,
+        logicalH: 1280,
+        duration: 18.0,
+        currentTime: 0,
+        isPlaying: false,
+        showCaptions: true,
+        sfxEnabled: true,
+        sfxVolume: 0.25,
+        beatStarts: [],
+        detectedValleys: [],
+        avgSnapDelta: 0,
+        syncOffset: 0,
+        audioBuffer: null,
+        waveformPeaks: null,
+        audioCtx: null,
+        activeSource: null,
+        activeFoleyGain: null,
+        audioStartCtxTime: 0,
+        audioStartOffset: 0,
+        perfStartMs: 0,
+        perfStartOffset: 0,
+        rafId: null,
+        tapSyncIndex: 1,
+        draggingMarker: -1,
+        voAbortCtrl: null,
+        exportCancelFlag: false
+      };
+
+      const stageCanvas = document.getElementById('stageCanvas');
+      const stageCtx = stageCanvas.getContext('2d');
+      const waveformCanvas = document.getElementById('waveformCanvas');
+      const waveCtx = waveformCanvas.getContext('2d');
+
+      const aspectToggleBtn = document.getElementById('aspectToggleBtn');
+      const captionsToggleBtn = document.getElementById('captionsToggleBtn');
+      const sfxToggleBtn = document.getElementById('sfxToggleBtn');
+      const sfxVolSlider = document.getElementById('sfxVolSlider');
+      const sfxVolLabel = document.getElementById('sfxVolLabel');
+      const exportResSelect = document.getElementById('exportResSelect');
+      const exportMp4Btn = document.getElementById('exportMp4Btn');
+      const cancelMp4Btn = document.getElementById('cancelMp4Btn');
+      const exportWebmBtn = document.getElementById('exportWebmBtn');
+      const cancelWebmBtn = document.getElementById('cancelWebmBtn');
+
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const timecodeDisplay = document.getElementById('timecodeDisplay');
+      const timelineScrubber = document.getElementById('timelineScrubber');
+      const beatStatusBadge = document.getElementById('beatStatusBadge');
+      const studioStatusBadge = document.getElementById('studioStatusBadge');
+      const audioSourceBadge = document.getElementById('audioSourceBadge');
+      const syncInfoBadge = document.getElementById('syncInfoBadge');
+
+      const diagAudioDur = document.getElementById('diagAudioDur');
+      const diagTimelineDur = document.getElementById('diagTimelineDur');
+      const diagValleys = document.getElementById('diagValleys');
+      const diagAvgDelta = document.getElementById('diagAvgDelta');
+
+      const syncOffsetSlider = document.getElementById('syncOffsetSlider');
+      const syncOffsetVal = document.getElementById('syncOffsetVal');
+      const tapSyncBtn = document.getElementById('tapSyncBtn');
+      const resetBeatsBtn = document.getElementById('resetBeatsBtn');
+
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      const moodSelect = document.getElementById('moodSelect');
+      const paceSelect = document.getElementById('paceSelect');
+      const generateVoBtn = document.getElementById('generateVoBtn');
+      const cancelVoBtn = document.getElementById('cancelVoBtn');
+      const browserSpeechBtn = document.getElementById('browserSpeechBtn');
+      const uploadAudioInput = document.getElementById('uploadAudioInput');
+      const voDiagnosticMsg = document.getElementById('voDiagnosticMsg');
+      const voPlayerWrap = document.getElementById('voPlayerWrap');
+      const voAudioPreview = document.getElementById('voAudioPreview');
+      const downloadVoWavBtn = document.getElementById('downloadVoWavBtn');
+      const scriptTextarea = document.getElementById('scriptTextarea');
+      const beatChips = document.getElementById('beatChips');
+
+      let currentVoWavUrl = null;
+      scriptTextarea.value = getJoinedTtsScript();
+
+      function setVoDiagnostic(msg, color = '#93c5fd') {
+        voDiagnosticMsg.style.color = color;
+        voDiagnosticMsg.textContent = msg;
+      }
+
+      function setButtonProgress(btn, pct, label, accent = '#0284c7', base = '#1e293b') {
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        btn.style.background = `linear-gradient(90deg, ${accent} ${clamped}%, ${base} ${clamped}%)`;
+        btn.textContent = label;
+      }
+
+      function clearButtonProgress(btn, label) {
+        btn.style.background = '';
+        btn.textContent = label;
+      }
+
+      function setStudioStatus(text) {
+        studioStatusBadge.textContent = text;
+      }
+
+      function updateDiagnosticsStrip() {
+        diagAudioDur.textContent = state.audioBuffer ? `${state.audioBuffer.duration.toFixed(2)}s` : '--';
+        diagTimelineDur.textContent = `${state.duration.toFixed(2)}s`;
+        diagValleys.textContent = `${state.detectedValleys.length}`;
+        diagAvgDelta.textContent = `${state.avgSnapDelta.toFixed(2)}s`;
+      }
+
+      function computeDefaultBeatStarts(dur, speechStart = 0, speechEnd = dur) {
+        const span = Math.max(1.0, speechEnd - speechStart);
+        const starts = [speechStart];
+        let acc = 0;
+        for (let i = 0; i < BEATS_META.length - 1; i++) {
+          acc += BEATS_META[i].weight * span;
+          starts.push(speechStart + acc);
+        }
+        return starts;
+      }
+
+      function getEffectiveBeatStarts() {
+        return state.beatStarts.map((b, i) =>
+          i === 0 ? Math.max(0, b) : Math.max(0.25, Math.min(state.duration - 0.25, b + state.syncOffset))
+        );
+      }
+
+      function getBeatAtTime(t) {
+        const starts = getEffectiveBeatStarts();
+        let idx = 0;
+        for (let i = 0; i < starts.length; i++) {
+          if (t >= starts[i]) idx = i;
+        }
+        const t0 = starts[idx];
+        const t1 = idx < starts.length - 1 ? starts[idx + 1] : state.duration;
+        const dur = Math.max(0.001, t1 - t0);
+        const p = Math.max(0, Math.min(1, (t - t0) / dur));
+        const subBeat = p < 0.36 ? 1 : (p < 0.68 ? 2 : 3);
+        return { index: idx, id: idx + 1, t0, t1, dur, p, subBeat };
+      }
+
+      function ensureAudioCtx() {
+        if (!state.audioCtx) {
+          state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        return state.audioCtx;
+      }
+
+      function scheduleFoleyOnContext(ctx, dest, startTime, offset = 0, sfxGain = state.sfxVolume) {
+        if (!state.sfxEnabled || sfxGain <= 0.001) return null;
+        const starts = getEffectiveBeatStarts();
+        const master = ctx.createGain();
+        master.gain.value = sfxGain;
+        master.connect(dest);
+
+        const triggerAt = (eventTime, fn) => {
+          if (eventTime >= offset - 0.05 && eventTime < state.duration) {
+            const when = startTime + Math.max(0, eventTime - offset);
+            fn(when);
+          }
+        };
+
+        const playChime = (when, freq = 580) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, when);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.25, when + 0.14);
+          g.gain.setValueAtTime(0.24, when);
+          g.gain.exponentialRampToValueAtTime(0.001, when + 0.28);
+          osc.connect(g); g.connect(master);
+          osc.start(when); osc.stop(when + 0.3);
+        };
+
+        const playSoftWhoosh = (when) => {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(160, when);
+          osc.frequency.exponentialRampToValueAtTime(42, when + 0.5);
+          g.gain.setValueAtTime(0.6, when);
+          g.gain.exponentialRampToValueAtTime(0.001, when + 0.52);
+          osc.connect(g); g.connect(master);
+          osc.start(when); osc.stop(when + 0.55);
+        };
+
+        triggerAt(starts[0] + 0.06, (w) => playChime(w, 523.25));
+        triggerAt(starts[1] + 0.06, (w) => playChime(w, 587.33));
+        triggerAt(starts[2] + 0.06, (w) => playChime(w, 659.25));
+        triggerAt(starts[3] + 0.05, playSoftWhoosh);
+        return master;
+      }
+
+      // =========================================================================
+      // 3. DETERMINISTIC 2D RENDERER (PLUG YOUR STORY SCENES INTO renderBeatScene)
+      // =========================================================================
+      const clamp01 = (v) => Math.max(0, Math.min(1, v));
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const easeOutCubic = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+      const easeOutBack = (x) => {
+        const c1 = 1.70158; const c3 = c1 + 1;
+        const t = clamp01(x);
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      };
+
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        const rr = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rr, y);
+        ctx.lineTo(x + w - rr, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+        ctx.lineTo(x + w, y + h - rr);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+        ctx.lineTo(x + rr, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+        ctx.lineTo(x, y + rr);
+        ctx.quadraticCurveTo(x, y, x + rr, y);
+        ctx.closePath();
+      }
+      const roundRect = drawRoundedRect;
+
+      /**
+       * Story Scene Hook: Replace this function with your custom 2D scenes.
+       * @param {CanvasRenderingContext2D} ctx
+       * @param {{index:number,id:number,p:number,subBeat:number}} beat
+       * @param {number} t - current timeline time in seconds
+       * @param {number} lw - logical canvas width (720 or 1280)
+       * @param {number} lh - logical canvas height (1280 or 720)
+       */
+      function renderBeatScene(ctx, beat, t, lw, lh) {
+        const cx = lw / 2;
+        const cy = lh / 2;
+
+        // Clean neutral gradient stage backdrop
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, lh);
+        bgGrad.addColorStop(0, '#0f172a');
+        bgGrad.addColorStop(1, '#020617');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, lw, lh);
+
+        // Subtle studio grid
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < lw; x += 48) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, lh); ctx.stroke();
+        }
+        for (let y = 0; y < lh; y += 48) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(lw, y); ctx.stroke();
+        }
+
+        // Neutral placeholder card for each beat
+        const pulse = 1 + Math.sin(t * 3.0) * 0.025;
+        ctx.save();
+        ctx.translate(cx, cy - 40);
+        ctx.scale(pulse, pulse);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        roundRect(ctx, -200, -90, 400, 180, 24);
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '800 18px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`BEAT ${beat.id} • SUB-BEAT ${beat.subBeat}`, 0, -28);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 28px Inter, sans-serif';
+        ctx.fillText(BEATS_META[beat.index].label, 0, 16);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '500 15px Inter, sans-serif';
+        ctx.fillText('Custom 2D scene goes in renderBeatScene()', 0, 56);
+        ctx.restore();
+      }
+
+      function drawKineticCaptions(ctx, t, lw, lh) {
+        if (!state.showCaptions) return;
+        const starts = getEffectiveBeatStarts();
+        const caps = buildCaptionsForBeats(starts, state.duration);
+        const active = caps.find((c) => t >= c.start && t < c.end);
+        if (!active) return;
+
+        const age = t - active.start;
+        const popScale = easeOutBack(clamp01(age / 0.16));
+        const capY = state.aspect === '9:16' ? 1080 : 635;
+        const fontSize = state.aspect === '9:16' ? 35 : 31;
+
+        ctx.save();
+        ctx.translate(lw / 2, capY);
+        ctx.scale(popScale, popScale);
+        ctx.font = `900 ${fontSize}px 'Noto Sans Malayalam', 'Inter', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const metrics = ctx.measureText(active.text);
+        const pillW = Math.min(lw - 48, metrics.width + 52);
+        const pillH = fontSize + 34;
+
+        ctx.fillStyle = 'rgba(7, 12, 22, 0.88)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = 2.5;
+        roundRect(ctx, -pillW / 2, -pillH / 2, pillW, pillH, 18);
+        ctx.fill(); ctx.stroke();
+
+        ctx.lineWidth = 6.5;
+        ctx.strokeStyle = '#05080f';
+        ctx.lineJoin = 'round';
+        ctx.strokeText(active.text, 0, 2, lw - 82);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(active.text, 0, 2, lw - 82);
+        ctx.restore();
+      }
+
+      function renderCompositeFrame(ctx, t, W, H) {
+        const lw = state.logicalW;
+        const lh = state.logicalH;
+        ctx.save();
+        ctx.scale(W / lw, H / lh);
+        const beat = getBeatAtTime(t);
+        renderBeatScene(ctx, beat, t, lw, lh);
+        drawKineticCaptions(ctx, t, lw, lh);
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 4. INTERACTIVE WAVEFORM + PLAYBACK + ORUS TTS + EXPORT
+      // =========================================================================
+      function computeWaveformPeaks(audioBuffer, buckets = 450) {
+        const ch = audioBuffer.getChannelData(0);
+        const step = Math.max(1, Math.floor(ch.length / buckets));
+        const peaks = new Float32Array(buckets);
+        for (let i = 0; i < buckets; i++) {
+          let max = 0;
+          const start = i * step;
+          for (let j = 0; j < step && start + j < ch.length; j++) {
+            const v = Math.abs(ch[start + j]);
+            if (v > max) max = v;
+          }
+          peaks[i] = max;
+        }
+        return peaks;
+      }
+
+      function renderWaveform() {
+        const w = waveformCanvas.width;
+        const h = waveformCanvas.height;
+        waveCtx.clearRect(0, 0, w, h);
+        waveCtx.fillStyle = '#060b14';
+        waveCtx.fillRect(0, 0, w, h);
+
+        waveCtx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        waveCtx.beginPath(); waveCtx.moveTo(0, h / 2); waveCtx.lineTo(w, h / 2); waveCtx.stroke();
+
+        const peaks = state.waveformPeaks;
+        const count = peaks ? peaks.length : 180;
+        const barW = w / count;
+        waveCtx.fillStyle = peaks ? 'rgba(56, 189, 248, 0.74)' : 'rgba(100, 116, 139, 0.35)';
+        for (let i = 0; i < count; i++) {
+          const amp = peaks ? peaks[i] : 0.18 + 0.12 * Math.sin(i * 0.45);
+          const bh = Math.max(3, amp * (h * 0.80));
+          waveCtx.fillRect(i * barW, (h - bh) / 2, Math.max(1.5, barW - 1), bh);
+        }
+
+        const starts = getEffectiveBeatStarts();
+        for (let i = 1; i < starts.length; i++) {
+          const x = (starts[i] / state.duration) * w;
+          waveCtx.strokeStyle = '#38bdf8';
+          waveCtx.lineWidth = 1.8;
+          waveCtx.beginPath(); waveCtx.moveTo(x, 0); waveCtx.lineTo(x, h); waveCtx.stroke();
+
+          waveCtx.fillStyle = '#0284c7';
+          waveCtx.fillRect(x - 13, 2, 26, 16);
+          waveCtx.fillStyle = '#ffffff';
+          waveCtx.font = '700 10px Inter, sans-serif';
+          waveCtx.textAlign = 'center';
+          waveCtx.fillText(`B${i + 1}`, x, 13);
+        }
+
+        const px = (state.currentTime / state.duration) * w;
+        waveCtx.strokeStyle = '#f43f5e';
+        waveCtx.lineWidth = 2;
+        waveCtx.beginPath(); waveCtx.moveTo(px, 0); waveCtx.lineTo(px, h); waveCtx.stroke();
+      }
+
+      function stopAudioNodes() {
+        if (state.activeSource) { try { state.activeSource.stop(); } catch (_) {} state.activeSource = null; }
+        if (state.activeFoleyGain) { try { state.activeFoleyGain.disconnect(); } catch (_) {} state.activeFoleyGain = null; }
+      }
+
+      function updateUIAtTime(t) {
+        state.currentTime = Math.max(0, Math.min(state.duration, t));
+        try {
+          renderCompositeFrame(stageCtx, state.currentTime, stageCanvas.width, stageCanvas.height);
+        } catch (err) {
+          console.error('Render error:', err);
+          setStudioStatus(`Render Error: ${err.message}`);
+        }
+        renderWaveform();
+        timecodeDisplay.textContent = `${state.currentTime.toFixed(2).padStart(5, '0')} / ${state.duration.toFixed(2)}s`;
+        timelineScrubber.max = state.duration.toFixed(2);
+        timelineScrubber.value = state.currentTime.toFixed(2);
+
+        const beat = getBeatAtTime(state.currentTime);
+        beatStatusBadge.innerHTML = `<span class="status-dot"></span>Beat ${beat.id} • Sub-beat ${beat.subBeat}`;
+        document.querySelectorAll('.beat-chip').forEach((el, idx) => {
+          el.classList.toggle('active', idx === beat.index);
+        });
+      }
+
+      async function startPlayback() {
+        if (state.rafId) cancelAnimationFrame(state.rafId);
+        stopAudioNodes();
+        if (state.currentTime >= state.duration - 0.05) state.currentTime = 0;
+
+        state.isPlaying = true;
+        playPauseBtn.textContent = '⏸ Pause';
+        state.perfStartMs = performance.now();
+        state.perfStartOffset = state.currentTime;
+
+        let useAudioClock = false;
+        let ctx = null;
+        if (state.audioBuffer || state.sfxEnabled) {
+          try {
+            ctx = ensureAudioCtx();
+            if (ctx.state === 'suspended') await ctx.resume();
+            const now = ctx.currentTime;
+            state.audioStartCtxTime = now;
+            state.audioStartOffset = state.currentTime;
+            if (state.audioBuffer) {
+              const src = ctx.createBufferSource();
+              src.buffer = state.audioBuffer;
+              src.connect(ctx.destination);
+              src.start(now, state.currentTime);
+              state.activeSource = src;
+              useAudioClock = true;
+            }
+            state.activeFoleyGain = scheduleFoleyOnContext(ctx, ctx.destination, now, state.currentTime, state.sfxVolume);
+          } catch (_) { useAudioClock = false; }
+        }
+
+        const tickLoop = (nowMs) => {
+          if (!state.isPlaying) return;
+          const nextT = (useAudioClock && ctx && ctx.state === 'running')
+            ? Math.max(0, (ctx.currentTime - state.audioStartCtxTime) + state.audioStartOffset)
+            : state.perfStartOffset + Math.max(0, (nowMs - state.perfStartMs) / 1000);
+
+          if (nextT >= state.duration) {
+            pausePlayback();
+            updateUIAtTime(state.duration);
+            return;
+          }
+          updateUIAtTime(nextT);
+          state.rafId = requestAnimationFrame(tickLoop);
+        };
+        state.rafId = requestAnimationFrame(tickLoop);
+      }
+
+      function pausePlayback() {
+        state.isPlaying = false;
+        playPauseBtn.textContent = '▶ Play';
+        if (state.rafId) { cancelAnimationFrame(state.rafId); state.rafId = null; }
+        stopAudioNodes();
+      }
+
+      function audioBufferToWavBlob(buffer) {
+        const numCh = buffer.numberOfChannels;
+        const sr = buffer.sampleRate;
+        const len = buffer.length;
+        const dataSize = len * numCh * 2;
+        const ab = new ArrayBuffer(44 + dataSize);
+        const dv = new DataView(ab);
+        const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+        writeStr(0, 'RIFF'); dv.setUint32(4, 36 + dataSize, true); writeStr(8, 'WAVE');
+        writeStr(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
+        dv.setUint16(22, numCh, true); dv.setUint32(24, sr, true); dv.setUint32(28, sr * numCh * 2, true);
+        dv.setUint16(32, numCh * 2, true); dv.setUint16(34, 16, true); writeStr(36, 'data'); dv.setUint32(40, dataSize, true);
+        let offset = 44;
+        for (let i = 0; i < len; i++) {
+          for (let c = 0; c < numCh; c++) {
+            const sample = Math.max(-1, Math.min(1, buffer.getChannelData(c)[i]));
+            dv.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+            offset += 2;
+          }
+        }
+        return new Blob([ab], { type: 'audio/wav' });
+      }
+
+      function applyLoadedAudioBuffer(audioBuffer, label) {
+        pausePlayback();
+        state.audioBuffer = audioBuffer;
+        state.duration = audioBuffer.duration;
+        state.waveformPeaks = computeWaveformPeaks(audioBuffer);
+        state.beatStarts = computeDefaultBeatStarts(audioBuffer.duration);
+        try {
+          if (currentVoWavUrl) URL.revokeObjectURL(currentVoWavUrl);
+          currentVoWavUrl = URL.createObjectURL(audioBufferToWavBlob(audioBuffer));
+          voAudioPreview.src = currentVoWavUrl;
+          voPlayerWrap.classList.remove('hidden');
+        } catch (_) {}
+        audioSourceBadge.textContent = `${label} (${audioBuffer.duration.toFixed(2)}s)`;
+        setStudioStatus(`1:1 Audio-Locked • ${audioBuffer.duration.toFixed(2)}s`);
+        setVoDiagnostic(`Attached ${label} (${audioBuffer.duration.toFixed(2)}s).`, '#34d399');
+        updateDiagnosticsStrip();
+        updateUIAtTime(0);
+      }
+
+      async function generateOrusVoiceover() {
+        if (state.voAbortCtrl) return;
+        const ctx = ensureAudioCtx();
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const ctrl = new AbortController();
+        state.voAbortCtrl = ctrl;
+        cancelVoBtn.classList.remove('hidden');
+        generateVoBtn.disabled = true;
+        setVoDiagnostic('Requesting Orus TTS from Gemini...', '#fbbf24');
+
+        const apiKey = apiKeyInput.value.trim();
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+        const rawScript = getJoinedTtsScript();
+        const styledPrompt = `Read this aloud in a ${moodSelect.value} voice:\n\n${rawScript}`;
+
+        const decodeInlinePart = async (part) => {
+          const mime = (part.inlineData.mimeType || 'audio/L16;rate=24000').toLowerCase();
+          const bin = atob(part.inlineData.data.replace(/\s+/g, ''));
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          if (!mime || mime.includes('l16') || mime.includes('pcm') || mime.includes('raw')) {
+            const rateMatch = mime.match(/rate=(\d+)/i);
+            const sr = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+            const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+            const samples = Math.floor(bytes.byteLength / 2);
+            const buf = ctx.createBuffer(1, samples, sr);
+            const ch = buf.getChannelData(0);
+            for (let i = 0; i < samples; i++) ch[i] = dv.getInt16(i * 2, true) / 32768.0;
+            return buf;
+          }
+          return await ctx.decodeAudioData(bytes.buffer.slice(0));
+        };
+
+        const callTts = async (textToSpeak) => {
+          const resp = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: textToSpeak }] }],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Orus' } } }
+              }
+            }),
+            signal: ctrl.signal
+          });
+          if (!resp.ok) {
+            let detail = `HTTP ${resp.status}`;
+            try {
+              const errJson = await resp.json();
+              if (errJson?.error?.message) detail = `HTTP ${resp.status}: ${errJson.error.message}`;
+            } catch (_) {}
+            throw new Error(detail);
+          }
+          return await resp.json();
+        };
+
+        try {
+          let data = await callTts(styledPrompt);
+          let part = data?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
+
+          if (!part) {
+            setVoDiagnostic('Retrying TTS with plain script...', '#fbbf24');
+            data = await callTts(rawScript);
+            part = data?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
+          }
+
+          if (!part) {
+            const cleanedScript = rawScript.replace(/[()]/g, '').replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+            setVoDiagnostic('Retrying with cleaned text...', '#fbbf24');
+            data = await callTts(cleanedScript);
+            part = data?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
+          }
+
+          if (part?.inlineData?.data) {
+            const buf = await decodeInlinePart(part);
+            applyLoadedAudioBuffer(buf, 'Orus TTS');
+            return;
+          }
+
+          setVoDiagnostic('Trying beat-by-beat TTS fallback...', '#fbbf24');
+          const beatBufs = [];
+          for (let i = 0; i < BEATS_META.length; i++) {
+            const bText = BEATS_META[i].text.replace(/[()]/g, '').replace(/-/g, ' ').trim();
+            const bData = await callTts(bText);
+            const bPart = bData?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data);
+            if (!bPart) {
+              const fr = bData?.candidates?.[0]?.finishReason || 'OTHER';
+              throw new Error(`Beat ${i + 1} returned no audio (finishReason: ${fr}). Try Browser Speech or Upload Audio.`);
+            }
+            beatBufs.push(await decodeInlinePart(bPart));
+          }
+          const sr = beatBufs[0].sampleRate;
+          const totalLen = beatBufs.reduce((sum, b) => sum + b.length, 0);
+          const stitched = ctx.createBuffer(1, totalLen, sr);
+          const out = stitched.getChannelData(0);
+          let off = 0;
+          for (const b of beatBufs) { out.set(b.getChannelData(0), off); off += b.length; }
+          applyLoadedAudioBuffer(stitched, 'Orus TTS (Stitched)');
+        } catch (err) {
+          setVoDiagnostic(err.name === 'AbortError' ? 'Cancelled.' : `TTS Error: ${err.message}`, '#fda4af');
+        } finally {
+          state.voAbortCtrl = null;
+          generateVoBtn.disabled = false;
+          cancelVoBtn.classList.add('hidden');
+        }
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+
+      async function exportWebm() {
+        pausePlayback();
+        state.exportCancelFlag = false;
+        exportWebmBtn.disabled = true;
+        cancelWebmBtn.classList.remove('hidden');
+        const preset = parseInt(exportResSelect.value, 10) || 720;
+        const W = state.aspect === '9:16' ? preset : Math.round((preset * 16) / 9 / 2) * 2;
+        const H = state.aspect === '9:16' ? Math.round((preset * 16) / 9 / 2) * 2 : preset;
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = W; offCanvas.height = H;
+        const offCtx = offCanvas.getContext('2d');
+
+        try {
+          const ctx = ensureAudioCtx(); await ctx.resume();
+          const dest = ctx.createMediaStreamDestination();
+          const stream = new MediaStream([...offCanvas.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+          const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus') ? 'video/webm;codecs=vp9,opus' : 'video/webm';
+          const recorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_500_000 });
+          const chunks = [];
+          recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+          const done = new Promise((r) => { recorder.onstop = () => r(new Blob(chunks, { type: 'video/webm' })); });
+          recorder.start();
+          const startAudio = ctx.currentTime;
+          if (state.audioBuffer) { const src = ctx.createBufferSource(); src.buffer = state.audioBuffer; src.connect(dest); src.start(startAudio); }
+          scheduleFoleyOnContext(ctx, dest, startAudio, 0, state.sfxVolume);
+          const startPerf = performance.now();
+          while (true) {
+            if (state.exportCancelFlag) { recorder.stop(); throw new Error('CANCELLED'); }
+            const t = (performance.now() - startPerf) / 1000;
+            if (t >= state.duration) break;
+            renderCompositeFrame(offCtx, t, W, H);
+            setButtonProgress(exportWebmBtn, Math.round((t / state.duration) * 100), `Encoding WebM... ${Math.round((t / state.duration) * 100)}%`, '#059669');
+            await new Promise((r) => setTimeout(r, 33));
+          }
+          recorder.stop();
+          triggerDownload(await done, `studio-export-${state.aspect.replace(':', 'x')}.webm`);
+          setStudioStatus('WebM Exported');
+        } catch (err) {
+          setStudioStatus(err.message === 'CANCELLED' ? 'Export Cancelled' : `Export Error: ${err.message}`);
+        } finally {
+          exportWebmBtn.disabled = false;
+          cancelWebmBtn.classList.add('hidden');
+          clearButtonProgress(exportWebmBtn, 'Export WebM');
+        }
+      }
+
+      async function exportMp4() {
+        if (typeof VideoEncoder === 'undefined' || typeof Mp4Muxer === 'undefined') {
+          setStudioStatus('WebCodecs/MP4 unavailable — falling back to WebM...');
+          return exportWebm();
+        }
+
+        pausePlayback();
+        state.exportCancelFlag = false;
+        exportMp4Btn.disabled = true;
+        cancelMp4Btn.classList.remove('hidden');
+
+        const preset = parseInt(exportResSelect.value, 10) || 720;
+        const W = state.aspect === '9:16' ? preset : Math.round((preset * 16) / 9 / 2) * 2;
+        const H = state.aspect === '9:16' ? Math.round((preset * 16) / 9 / 2) * 2 : preset;
+        const fps = 30;
+        const totalFrames = Math.ceil(state.duration * fps);
+
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = W; offCanvas.height = H;
+        const offCtx = offCanvas.getContext('2d');
+
+        try {
+          // Resample audio to 48000 Hz if needed (AAC AudioEncoder only supports 44100 or 48000)
+          let exportAudioBuf = state.audioBuffer;
+          if (exportAudioBuf && exportAudioBuf.sampleRate !== 44100 && exportAudioBuf.sampleRate !== 48000) {
+            const targetSr = 48000;
+            const offAudio = new OfflineAudioContext(
+              exportAudioBuf.numberOfChannels,
+              Math.ceil(exportAudioBuf.duration * targetSr),
+              targetSr
+            );
+            const src = offAudio.createBufferSource();
+            src.buffer = exportAudioBuf;
+            src.connect(offAudio.destination);
+            src.start(0);
+            exportAudioBuf = await offAudio.startRendering();
+          }
+
+          const sampleRate = exportAudioBuf ? exportAudioBuf.sampleRate : 48000;
+          const channels = exportAudioBuf ? exportAudioBuf.numberOfChannels : 1;
+          const hasAudioEncoder = typeof AudioEncoder !== 'undefined' && exportAudioBuf;
+
+          const target = new Mp4Muxer.ArrayBufferTarget();
+          const muxer = new Mp4Muxer.Muxer({
+            target,
+            video: { codec: 'avc', width: W, height: H },
+            audio: hasAudioEncoder ? { codec: 'aac', numberOfChannels: channels, sampleRate } : undefined,
+            fastStart: 'in-memory'
+          });
+
+          const videoEncoder = new VideoEncoder({
+            output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+            error: (e) => { throw e; }
+          });
+
+          // Pick a supported H.264 profile/level for vertical 720x1280 or 1080p
+          const candidateCodecs = ['avc1.640028', 'avc1.420028', 'avc1.42001f'];
+          let chosenCodec = 'avc1.42001f';
+          if (typeof VideoEncoder.isConfigSupported === 'function') {
+            for (const c of candidateCodecs) {
+              try {
+                const res = await VideoEncoder.isConfigSupported({
+                  codec: c, width: W, height: H, bitrate: 4_500_000, framerate: fps
+                });
+                if (res && res.supported) { chosenCodec = c; break; }
+              } catch (_) {}
+            }
+          }
+
+          videoEncoder.configure({
+            codec: chosenCodec,
+            width: W,
+            height: H,
+            bitrate: 4_500_000,
+            framerate: fps
+          });
+
+          const frameDurUs = Math.round(1_000_000 / fps);
+          for (let i = 0; i < totalFrames; i++) {
+            if (state.exportCancelFlag) throw new Error('CANCELLED');
+            const t = i / fps;
+            offCtx.clearRect(0, 0, W, H);
+            renderCompositeFrame(offCtx, t, W, H);
+            const frame = new VideoFrame(offCanvas, {
+              timestamp: Math.round(t * 1_000_000),
+              duration: frameDurUs,
+              alpha: 'discard'
+            });
+            videoEncoder.encode(frame, { keyFrame: i % 30 === 0 });
+            frame.close();
+
+            if (i % 4 === 0 || i === totalFrames - 1) {
+              const pct = Math.round(((i + 1) / totalFrames) * (hasAudioEncoder ? 85 : 100));
+              setButtonProgress(exportMp4Btn, pct, `Encoding MP4... ${pct}%`, '#0284c7');
+              await new Promise((r) => setTimeout(r, 0));
+            }
+          }
+          await videoEncoder.flush();
+          videoEncoder.close();
+
+          if (hasAudioEncoder) {
+            setButtonProgress(exportMp4Btn, 90, 'Encoding Audio...', '#0284c7');
+            const audioEncoder = new AudioEncoder({
+              output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+              error: (e) => { throw e; }
+            });
+            audioEncoder.configure({
+              codec: 'mp4a.40.2',
+              numberOfChannels: channels,
+              sampleRate,
+              bitrate: 128_000
+            });
+            const totalSamples = exportAudioBuf.length;
+            const chunkSize = 1024;
+            for (let off = 0; off < totalSamples; off += chunkSize) {
+              if (state.exportCancelFlag) throw new Error('CANCELLED');
+              const len = Math.min(chunkSize, totalSamples - off);
+              const planar = new Float32Array(len * channels);
+              for (let c = 0; c < channels; c++) {
+                planar.set(exportAudioBuf.getChannelData(c).subarray(off, off + len), c * len);
+              }
+              const ad = new AudioData({
+                format: 'f32-planar',
+                sampleRate,
+                numberOfFrames: len,
+                numberOfChannels: channels,
+                timestamp: Math.round((off / sampleRate) * 1_000_000),
+                data: planar
+              });
+              audioEncoder.encode(ad);
+              ad.close();
+            }
+            await audioEncoder.flush();
+            audioEncoder.close();
+          }
+
+          muxer.finalize();
+          const blob = new Blob([target.buffer], { type: 'video/mp4' });
+          triggerDownload(blob, `studio-export-${state.aspect.replace(':', 'x')}.mp4`);
+          setStudioStatus('MP4 Exported');
+        } catch (err) {
+          if (err.message === 'CANCELLED') {
+            setStudioStatus('MP4 Export Cancelled');
+          } else {
+            console.error('MP4 export error:', err);
+            setStudioStatus(`MP4 Error: ${err.message}`);
+          }
+        } finally {
+          exportMp4Btn.disabled = false;
+          cancelMp4Btn.classList.add('hidden');
+          clearButtonProgress(exportMp4Btn, 'Export MP4');
+        }
+      }
+
+      // =========================================================================
+      // 5. EVENT LISTENERS & BOOT
+      // =========================================================================
+      function buildBeatChips() {
+        beatChips.innerHTML = '';
+        BEATS_META.forEach((b, idx) => {
+          const btn = document.createElement('button');
+          btn.className = 'beat-chip';
+          btn.innerHTML = `<strong>${b.label}</strong><span>${b.sub}</span>`;
+          btn.addEventListener('click', () => {
+            const starts = getEffectiveBeatStarts();
+            updateUIAtTime(starts[idx] + 0.02);
+          });
+          beatChips.appendChild(btn);
+        });
+      }
+
+      scriptTextarea.addEventListener('input', () => {
+        const paras = scriptTextarea.value.split(/\n\s*\n/).map((s) => s.trim()).filter(Boolean);
+        for (let i = 0; i < BEATS_META.length; i++) {
+          if (paras[i]) BEATS_META[i].text = paras[i];
+        }
+        recalcBeatWeights();
+        if (!state.audioBuffer) state.beatStarts = computeDefaultBeatStarts(state.duration);
+        updateUIAtTime(state.currentTime);
+      });
+
+      aspectToggleBtn.addEventListener('click', () => {
+        if (state.aspect === '9:16') {
+          state.aspect = '16:9'; state.logicalW = 1280; state.logicalH = 720;
+          stageCanvas.width = 1280; stageCanvas.height = 720;
+          aspectToggleBtn.textContent = '16:9 Widescreen (1280×720)';
+        } else {
+          state.aspect = '9:16'; state.logicalW = 720; state.logicalH = 1280;
+          stageCanvas.width = 720; stageCanvas.height = 1280;
+          aspectToggleBtn.textContent = '9:16 Vertical (720×1280)';
+        }
+        updateUIAtTime(state.currentTime);
+      });
+
+      captionsToggleBtn.addEventListener('click', () => {
+        state.showCaptions = !state.showCaptions;
+        captionsToggleBtn.textContent = `Captions: ${state.showCaptions ? 'ON' : 'OFF'}`;
+        captionsToggleBtn.classList.toggle('btn-active', state.showCaptions);
+        updateUIAtTime(state.currentTime);
+      });
+
+      sfxToggleBtn.addEventListener('click', () => {
+        state.sfxEnabled = !state.sfxEnabled;
+        sfxToggleBtn.textContent = `SFX: ${state.sfxEnabled ? 'ON' : 'OFF'}`;
+        sfxToggleBtn.classList.toggle('btn-active', state.sfxEnabled);
+        if (state.activeFoleyGain) state.activeFoleyGain.gain.value = state.sfxEnabled ? state.sfxVolume : 0;
+      });
+
+      sfxVolSlider.addEventListener('input', (e) => {
+        const pct = parseInt(e.target.value, 10);
+        state.sfxVolume = pct / 100;
+        sfxVolLabel.textContent = `${pct}%`;
+        if (state.activeFoleyGain && state.sfxEnabled) state.activeFoleyGain.gain.value = state.sfxVolume;
+      });
+
+      playPauseBtn.addEventListener('click', () => { if (state.isPlaying) pausePlayback(); else startPlayback(); });
+      restartBtn.addEventListener('click', () => { pausePlayback(); updateUIAtTime(0); });
+      timelineScrubber.addEventListener('input', (e) => { pausePlayback(); updateUIAtTime(parseFloat(e.target.value)); });
+
+      syncOffsetSlider.addEventListener('input', (e) => {
+        state.syncOffset = parseFloat(e.target.value);
+        syncOffsetVal.textContent = `${state.syncOffset >= 0 ? '+' : ''}${state.syncOffset.toFixed(2)}s`;
+        updateUIAtTime(state.currentTime);
+      });
+
+      tapSyncBtn.addEventListener('click', () => {
+        if (state.tapSyncIndex >= state.beatStarts.length) state.tapSyncIndex = 1;
+        state.beatStarts[state.tapSyncIndex] = Math.max(0.3, Math.min(state.duration - 0.3, state.currentTime));
+        syncInfoBadge.textContent = `Tapped B${state.tapSyncIndex + 1} @ ${state.currentTime.toFixed(2)}s`;
+        state.tapSyncIndex = state.tapSyncIndex < BEATS_META.length - 1 ? state.tapSyncIndex + 1 : 1;
+        updateUIAtTime(state.currentTime);
+      });
+
+      resetBeatsBtn.addEventListener('click', () => {
+        state.beatStarts = computeDefaultBeatStarts(state.duration);
+        updateDiagnosticsStrip();
+        updateUIAtTime(state.currentTime);
+      });
+
+      const getWaveTime = (evt) => {
+        const rect = waveformCanvas.getBoundingClientRect();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        return clamp01((clientX - rect.left) / rect.width) * state.duration;
+      };
+      const onWaveDown = (evt) => {
+        const t = getWaveTime(evt);
+        const starts = getEffectiveBeatStarts();
+        let hit = -1;
+        for (let i = 1; i < starts.length; i++) {
+          if (Math.abs(starts[i] - t) < state.duration * 0.03) { hit = i; break; }
+        }
+        state.draggingMarker = hit;
+        if (hit === -1) { pausePlayback(); updateUIAtTime(t); }
+      };
+      const onWaveMove = (evt) => {
+        if (state.draggingMarker === -1) return;
+        const t = getWaveTime(evt);
+        const i = state.draggingMarker;
+        const minT = state.beatStarts[i - 1] + 0.35;
+        const maxT = (i < BEATS_META.length - 1 ? state.beatStarts[i + 1] : state.duration) - 0.35;
+        state.beatStarts[i] = Math.max(minT, Math.min(maxT, t - state.syncOffset));
+        updateUIAtTime(state.currentTime);
+      };
+      const onWaveUp = () => { state.draggingMarker = -1; };
+
+      waveformCanvas.addEventListener('mousedown', onWaveDown);
+      window.addEventListener('mousemove', onWaveMove);
+      window.addEventListener('mouseup', onWaveUp);
+      waveformCanvas.addEventListener('touchstart', onWaveDown, { passive: true });
+      window.addEventListener('touchmove', onWaveMove, { passive: true });
+      window.addEventListener('touchend', onWaveUp);
+
+      generateVoBtn.addEventListener('click', generateOrusVoiceover);
+      cancelVoBtn.addEventListener('click', () => { if (state.voAbortCtrl) state.voAbortCtrl.abort(); });
+      downloadVoWavBtn.addEventListener('click', () => {
+        if (state.audioBuffer) triggerDownload(audioBufferToWavBlob(state.audioBuffer), 'studio-orus-vo.wav');
+      });
+      browserSpeechBtn.addEventListener('click', () => {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utt = new SpeechSynthesisUtterance(getJoinedTtsScript());
+        utt.lang = 'ml-IN';
+        window.speechSynthesis.speak(utt);
+      });
+      uploadAudioInput.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const ctx = ensureAudioCtx();
+        applyLoadedAudioBuffer(await ctx.decodeAudioData(await file.arrayBuffer()), file.name.slice(0, 18));
+      });
+
+      exportMp4Btn.addEventListener('click', exportMp4);
+      cancelMp4Btn.addEventListener('click', () => { state.exportCancelFlag = true; });
+      exportWebmBtn.addEventListener('click', exportWebm);
+      cancelWebmBtn.addEventListener('click', () => { state.exportCancelFlag = true; });
+
+      function initStudio() {
+        state.beatStarts = computeDefaultBeatStarts(state.duration);
+        buildBeatChips();
+        updateDiagnosticsStrip();
+        updateUIAtTime(0);
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initStudio);
+      else initStudio();
+    })();
+  </script>
+</body>
+</html>
